@@ -85,7 +85,7 @@ export function PixelCloud() {
     <main className="pc-store">
       <div className="pc-topline">COMPLIMENTARY SHIPPING ON ORDERS OVER $150 <span>— A LITTLE SOMETHING FOR YOUR SETUP</span></div>
       <header className="pc-nav">
-        <button className="pc-icon-button pc-menu-trigger" type="button" aria-label="Toggle navigation" onClick={() => setMobileMenu((open) => !open)}>
+        <button className="pc-icon-button pc-menu-trigger" type="button" aria-label="Toggle navigation" aria-expanded={mobileMenu} onClick={() => setMobileMenu((open) => !open)}>
           {mobileMenu ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
         </button>
         <a className="pc-brand" href="#top" aria-label="Pixel Cloud home">
