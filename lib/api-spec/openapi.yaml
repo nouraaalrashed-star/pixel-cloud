@@ -11,6 +11,55 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /store/products:
+    get:
+      operationId: listStoreProducts
+      tags: [store]
+      responses:
+        "200":
+          description: Saved Pixel Cloud catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreProduct"
+  /store/cart:
+    get:
+      operationId: getStoreCart
+      tags: [store]
+      responses:
+        "200":
+          description: This browser's saved bag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCart"
+  /store/cart/lines:
+    post:
+      operationId: changeStoreCart
+      tags: [store]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CartLineChange"
+      responses:
+        "200":
+          description: Updated bag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCart"
+        "400":
+          description: Invalid item or quantity
+        "403":
+          description: Cross-site request rejected
+        "404":
+          description: Product not found
+        "409":
+          description: Bag quantity limit exceeded
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +75,39 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    StoreProduct:
+      type: object
+      required: [id, name, detail, category, priceFils, image, badge]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        detail: { type: string }
+        category: { type: string, enum: [Keyboards, Audio, Mice, Studio] }
+        priceFils: { type: integer, minimum: 0 }
+        image: { type: string }
+        badge: { type: string }
+    CartLineChange:
+      type: object
+      required: [productId, delta]
+      properties:
+        productId: { type: string, minLength: 1, maxLength: 80 }
+        delta: { type: integer, minimum: -99, maximum: 99 }
+    StoreCartLine:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: { type: string }
+        quantity: { type: integer, minimum: 1, maximum: 99 }
+    StoreCart:
+      type: object
+      required: [lines, subtotalFils, checkoutAvailable]
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreCartLine"
+        subtotalFils: { type: integer, minimum: 0 }
+        checkoutAvailable: { type: boolean, const: false }
     HealthStatus:
       type: object
       properties:

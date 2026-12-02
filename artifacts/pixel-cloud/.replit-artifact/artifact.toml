@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Pixel Cloud"
+description = "Pixel Cloud’s premium gaming gear storefront with a persistent catalog and shopping bag. Payments are unavailable until a commerce provider is connected."
+version = "1.0.0"
+id = "artifacts/pixel-cloud"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25350
+
+[services.development]
+run = "pnpm --filter @workspace/pixel-cloud run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/pixel-cloud", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/pixel-cloud/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25350"
+BASE_PATH = "/"

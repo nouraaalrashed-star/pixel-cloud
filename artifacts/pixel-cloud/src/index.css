@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@theme {
+  --font-sans: 'DM Sans', sans-serif;
+}
+
+html { background: #F3F4F7; }
+body { margin: 0; font-family: 'DM Sans', sans-serif; color: #6E5A9E; }
+button, a, input { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
