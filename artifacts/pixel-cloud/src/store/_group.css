@@ -241,7 +241,7 @@ body { margin: 0; }
   .pc-promo-copy > p { font-size: 11px; max-width: 300px; }
   .pc-promo-actions { margin-top: 17px; }
   .pc-primary { min-height: 40px; padding-inline: 15px; font-size: 9px !important; }
-  .pc-carousel-controls { position: absolute; z-index: 3; right: 20px; bottom: 36px; margin: 0; gap: 7px; }
+  .pc-carousel-controls { position: static; margin: 20px 0 24px; gap: 7px; }
   .pc-carousel-controls > button { width: 29px; height: 29px; }
   .pc-carousel-dots { gap: 4px; }
   .pc-carousel-dots button { width: 5px; height: 5px; }

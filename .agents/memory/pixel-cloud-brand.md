@@ -5,6 +5,8 @@ description: User-stated audience and visual direction for Pixel Cloud.
 
 Pixel Cloud is a premium gaming e-commerce store targeting girls and women aged 16–35.
 
+The brand slogan is "Your cozy corner."
+
 The brand uses a Soft Futuristic aesthetic. It should be modern, elegant, feminine but not childish, with a unique minimalist Pixel Cloud logo integrated into the branding.
 
 The user's exact palette and roles: Lavender (#B8A4E3) for menu bar, buttons, and hearts; Deep lavender (#6E5A9E) for titles, logo, and text; Silver white (#F3F4F7) for background; Silver (#C7CBD4) for borders and small details.
