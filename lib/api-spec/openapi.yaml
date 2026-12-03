@@ -11,6 +11,105 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /merchant/catalog:
+    get:
+      operationId: getMerchantCatalog
+      tags: [merchant]
+      responses:
+        "200":
+          description: Published products and unpublished drafts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MerchantCatalog"
+        "401":
+          description: Sign in required
+        "403":
+          description: Merchant access required
+  /merchant/products/{id}/draft:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 80, pattern: "^[a-z0-9-]+$" }
+    put:
+      operationId: saveProductDraft
+      tags: [merchant]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductDraftInput"
+      responses:
+        "200":
+          description: Saved draft, not yet visible to shoppers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDraft"
+        "400":
+          description: Invalid product
+        "401":
+          description: Sign in required
+        "403":
+          description: Merchant access required
+        "409":
+          description: Draft changed; reload before editing
+  /merchant/products/{id}/discard:
+    post:
+      operationId: discardProductDraft
+      tags: [merchant]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 80, pattern: "^[a-z0-9-]+$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicationInput"
+      responses:
+        "204":
+          description: Draft discarded; published product unchanged
+        "401":
+          description: Sign in required
+        "403":
+          description: Merchant access required
+        "409":
+          description: Draft changed; reload first
+  /merchant/products/{id}/publish:
+    post:
+      operationId: publishProductDraft
+      tags: [merchant]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 80, pattern: "^[a-z0-9-]+$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicationInput"
+      responses:
+        "200":
+          description: Reviewed draft published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreProduct"
+        "400":
+          description: Invalid revision
+        "401":
+          description: Sign in required
+        "403":
+          description: Merchant access required
+        "409":
+          description: Draft changed; review again
   /store/products:
     get:
       operationId: listStoreProducts
@@ -77,7 +176,7 @@ components:
   schemas:
     StoreProduct:
       type: object
-      required: [id, name, detail, category, priceFils, image, badge]
+      required: [id, name, detail, category, priceFils, image, badge, position, retired, revision]
       properties:
         id: { type: string }
         name: { type: string }
@@ -86,6 +185,51 @@ components:
         priceFils: { type: integer, minimum: 0 }
         image: { type: string }
         badge: { type: string }
+        position: { type: integer }
+        retired: { type: boolean }
+        revision: { type: integer }
+    ProductInput:
+      type: object
+      required: [name, detail, category, priceFils, image, badge, position, retired]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        detail: { type: string, minLength: 1, maxLength: 500 }
+        category: { type: string, enum: [Keyboards, Audio, Mice, Studio] }
+        priceFils: { type: integer, minimum: 1, maximum: 100000000 }
+        image: { type: string, minLength: 1, maxLength: 2000 }
+        badge: { type: string, maxLength: 60 }
+        position: { type: integer, minimum: 0, maximum: 100000 }
+        retired: { type: boolean }
+    ProductDraftInput:
+      type: object
+      required: [product, expectedRevision, baseRevision]
+      properties:
+        product: { $ref: "#/components/schemas/ProductInput" }
+        expectedRevision: { type: integer, minimum: 0 }
+        baseRevision: { type: integer, minimum: 0 }
+    PublicationInput:
+      type: object
+      required: [expectedRevision]
+      properties:
+        expectedRevision: { type: integer, minimum: 1 }
+    ProductDraft:
+      type: object
+      required: [id, product, revision, baseRevision]
+      properties:
+        id: { type: string }
+        product: { $ref: "#/components/schemas/ProductInput" }
+        revision: { type: integer }
+        baseRevision: { type: integer }
+    MerchantCatalog:
+      type: object
+      required: [products, drafts]
+      properties:
+        products:
+          type: array
+          items: { $ref: "#/components/schemas/StoreProduct" }
+        drafts:
+          type: array
+          items: { $ref: "#/components/schemas/ProductDraft" }
     CartLineChange:
       type: object
       required: [productId, delta]
@@ -94,10 +238,12 @@ components:
         delta: { type: integer, minimum: -99, maximum: 99 }
     StoreCartLine:
       type: object
-      required: [productId, quantity]
+      required: [productId, quantity, product, unavailable]
       properties:
         productId: { type: string }
         quantity: { type: integer, minimum: 1, maximum: 99 }
+        product: { $ref: "#/components/schemas/StoreProduct" }
+        unavailable: { type: boolean }
     StoreCart:
       type: object
       required: [lines, subtotalFils, checkoutAvailable]

@@ -8,6 +8,12 @@
 
 export * from './cartLineChange';
 export * from './healthStatus';
+export * from './merchantCatalog';
+export * from './productDraft';
+export * from './productDraftInput';
+export * from './productInput';
+export * from './productInputCategory';
+export * from './publicationInput';
 export * from './storeCart';
 export * from './storeCartLine';
 export * from './storeProduct';

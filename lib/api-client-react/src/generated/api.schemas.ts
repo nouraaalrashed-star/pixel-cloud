@@ -24,6 +24,76 @@ export interface StoreProduct {
   priceFils: number;
   image: string;
   badge: string;
+  position: number;
+  retired: boolean;
+  revision: number;
+}
+
+export type ProductInputCategory = typeof ProductInputCategory[keyof typeof ProductInputCategory];
+
+
+export const ProductInputCategory = {
+  Keyboards: 'Keyboards',
+  Audio: 'Audio',
+  Mice: 'Mice',
+  Studio: 'Studio',
+} as const;
+
+export interface ProductInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  detail: string;
+  category: ProductInputCategory;
+  /**
+     * @minimum 1
+     * @maximum 100000000
+     */
+  priceFils: number;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  image: string;
+  /** @maxLength 60 */
+  badge: string;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  position: number;
+  retired: boolean;
+}
+
+export interface ProductDraftInput {
+  product: ProductInput;
+  /** @minimum 0 */
+  expectedRevision: number;
+  /** @minimum 0 */
+  baseRevision: number;
+}
+
+export interface PublicationInput {
+  /** @minimum 1 */
+  expectedRevision: number;
+}
+
+export interface ProductDraft {
+  id: string;
+  product: ProductInput;
+  revision: number;
+  baseRevision: number;
+}
+
+export interface MerchantCatalog {
+  products: StoreProduct[];
+  drafts: ProductDraft[];
 }
 
 export interface CartLineChange {
@@ -46,6 +116,8 @@ export interface StoreCartLine {
      * @maximum 99
      */
   quantity: number;
+  product: StoreProduct;
+  unavailable: boolean;
 }
 
 export interface StoreCart {

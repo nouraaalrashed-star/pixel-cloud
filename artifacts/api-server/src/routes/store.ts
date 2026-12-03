@@ -30,13 +30,13 @@ async function readCart(id: string) {
   const rows = await db.select({
     productId: storeCartLinesTable.productId,
     quantity: storeCartLinesTable.quantity,
-    priceFils: storeProductsTable.priceFils,
+    product: storeProductsTable,
   }).from(storeCartLinesTable)
     .innerJoin(storeProductsTable, eq(storeCartLinesTable.productId, storeProductsTable.id))
     .where(eq(storeCartLinesTable.cartId, id)).orderBy(asc(storeProductsTable.position));
   return GetStoreCartResponse.parse({
-    lines: rows.map(({ productId, quantity }) => ({ productId, quantity })),
-    subtotalFils: rows.reduce((total, line) => total + line.priceFils * line.quantity, 0),
+    lines: rows.map(({ productId, quantity, product }) => ({ productId, quantity, product, unavailable: product.retired })),
+    subtotalFils: rows.reduce((total, line) => total + (line.product.retired ? 0 : line.product.priceFils * line.quantity), 0),
     checkoutAvailable: false,
   });
 }
@@ -47,7 +47,8 @@ router.use("/store", (_req, res, next) => {
 });
 
 router.get("/store/products", async (_req, res): Promise<void> => {
-  res.json(ListStoreProductsResponse.parse(await db.select().from(storeProductsTable).orderBy(asc(storeProductsTable.position))));
+  res.json(ListStoreProductsResponse.parse(await db.select().from(storeProductsTable)
+    .where(eq(storeProductsTable.retired, false)).orderBy(asc(storeProductsTable.position), asc(storeProductsTable.id))));
 });
 
 router.get("/store/cart", async (req, res): Promise<void> => {
@@ -67,26 +68,26 @@ router.post("/store/cart/lines", async (req, res): Promise<void> => {
     return;
   }
   const { productId, delta } = parsed.data;
-  const [product] = await db.select({ id: storeProductsTable.id }).from(storeProductsTable).where(eq(storeProductsTable.id, productId));
-  if (!product) {
-    res.status(404).json({ error: "Product not found." });
-    return;
-  }
   const id = await cartIdentity(req, res);
   const accepted = await db.transaction(async (tx) => {
+    // Share the merchant's per-product lock so retirement cannot race an add.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${productId}))`);
+    const [product] = await tx.select().from(storeProductsTable).where(eq(storeProductsTable.id, productId));
+    if (!product) return "missing";
+    if (product.retired && delta > 0) return "retired";
     // Serialize changes to one bag, including changes from another tab.
     await tx.execute(sql`select id from store_carts where id = ${id} for update`);
     const condition = and(eq(storeCartLinesTable.cartId, id), eq(storeCartLinesTable.productId, productId));
     const [line] = await tx.select().from(storeCartLinesTable).where(condition);
     const quantity = Math.max(0, (line?.quantity ?? 0) + delta);
-    if (quantity > 99) return false;
+    if (quantity > 99) return "limit";
     if (quantity === 0) await tx.delete(storeCartLinesTable).where(condition);
     else await tx.insert(storeCartLinesTable).values({ cartId: id, productId, quantity })
       .onConflictDoUpdate({ target: [storeCartLinesTable.cartId, storeCartLinesTable.productId], set: { quantity } });
-    return true;
+    return "ok";
   });
-  if (!accepted) {
-    res.status(409).json({ error: "Your bag can hold up to 99 of each piece." });
+  if (accepted !== "ok") {
+    res.status(accepted === "missing" ? 404 : 409).json({ error: accepted === "missing" ? "Product not found." : accepted === "retired" ? "This product is no longer available. It stays in your bag until you remove it." : "Your bag can hold up to 99 of each piece." });
     return;
   }
   res.json(await readCart(id));

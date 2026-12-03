@@ -8,6 +8,185 @@
 import * as zod from 'zod';
 
 
+export const getMerchantCatalogResponseProductsItemPriceFilsMin = 0;
+
+export const getMerchantCatalogResponseDraftsItemProductNameMax = 120;
+
+export const getMerchantCatalogResponseDraftsItemProductDetailMax = 500;
+
+export const getMerchantCatalogResponseDraftsItemProductPriceFilsMax = 100000000;
+
+export const getMerchantCatalogResponseDraftsItemProductImageMax = 2000;
+
+export const getMerchantCatalogResponseDraftsItemProductBadgeMax = 60;
+
+export const getMerchantCatalogResponseDraftsItemProductPositionMin = 0;
+export const getMerchantCatalogResponseDraftsItemProductPositionMax = 100000;
+
+
+
+export const GetMerchantCatalogResponse = zod.object({
+  "products": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "detail": zod.string(),
+  "category": zod.enum(['Keyboards', 'Audio', 'Mice', 'Studio']),
+  "priceFils": zod.int().min(getMerchantCatalogResponseProductsItemPriceFilsMin),
+  "image": zod.string(),
+  "badge": zod.string(),
+  "position": zod.int(),
+  "retired": zod.boolean(),
+  "revision": zod.int()
+})),
+  "drafts": zod.array(zod.object({
+  "id": zod.string(),
+  "product": zod.object({
+  "name": zod.string().min(1).max(getMerchantCatalogResponseDraftsItemProductNameMax),
+  "detail": zod.string().min(1).max(getMerchantCatalogResponseDraftsItemProductDetailMax),
+  "category": zod.enum(['Keyboards', 'Audio', 'Mice', 'Studio']),
+  "priceFils": zod.int().min(1).max(getMerchantCatalogResponseDraftsItemProductPriceFilsMax),
+  "image": zod.string().min(1).max(getMerchantCatalogResponseDraftsItemProductImageMax),
+  "badge": zod.string().max(getMerchantCatalogResponseDraftsItemProductBadgeMax),
+  "position": zod.int().min(getMerchantCatalogResponseDraftsItemProductPositionMin).max(getMerchantCatalogResponseDraftsItemProductPositionMax),
+  "retired": zod.boolean()
+}),
+  "revision": zod.int(),
+  "baseRevision": zod.int()
+}))
+})
+
+
+export const saveProductDraftPathIdMax = 80;
+
+
+export const saveProductDraftPathIdRegExp = new RegExp('^[a-z0-9-]+$');
+
+
+export const SaveProductDraftParams = zod.object({
+  "id": zod.coerce.string().min(1).max(saveProductDraftPathIdMax).regex(saveProductDraftPathIdRegExp)
+})
+
+export const saveProductDraftBodyProductNameMax = 120;
+
+export const saveProductDraftBodyProductDetailMax = 500;
+
+export const saveProductDraftBodyProductPriceFilsMax = 100000000;
+
+export const saveProductDraftBodyProductImageMax = 2000;
+
+export const saveProductDraftBodyProductBadgeMax = 60;
+
+export const saveProductDraftBodyProductPositionMin = 0;
+export const saveProductDraftBodyProductPositionMax = 100000;
+
+export const saveProductDraftBodyExpectedRevisionMin = 0;
+
+export const saveProductDraftBodyBaseRevisionMin = 0;
+
+
+
+export const SaveProductDraftBody = zod.object({
+  "product": zod.object({
+  "name": zod.string().min(1).max(saveProductDraftBodyProductNameMax),
+  "detail": zod.string().min(1).max(saveProductDraftBodyProductDetailMax),
+  "category": zod.enum(['Keyboards', 'Audio', 'Mice', 'Studio']),
+  "priceFils": zod.int().min(1).max(saveProductDraftBodyProductPriceFilsMax),
+  "image": zod.string().min(1).max(saveProductDraftBodyProductImageMax),
+  "badge": zod.string().max(saveProductDraftBodyProductBadgeMax),
+  "position": zod.int().min(saveProductDraftBodyProductPositionMin).max(saveProductDraftBodyProductPositionMax),
+  "retired": zod.boolean()
+}),
+  "expectedRevision": zod.int().min(saveProductDraftBodyExpectedRevisionMin),
+  "baseRevision": zod.int().min(saveProductDraftBodyBaseRevisionMin)
+})
+
+export const saveProductDraftResponseProductNameMax = 120;
+
+export const saveProductDraftResponseProductDetailMax = 500;
+
+export const saveProductDraftResponseProductPriceFilsMax = 100000000;
+
+export const saveProductDraftResponseProductImageMax = 2000;
+
+export const saveProductDraftResponseProductBadgeMax = 60;
+
+export const saveProductDraftResponseProductPositionMin = 0;
+export const saveProductDraftResponseProductPositionMax = 100000;
+
+
+
+export const SaveProductDraftResponse = zod.object({
+  "id": zod.string(),
+  "product": zod.object({
+  "name": zod.string().min(1).max(saveProductDraftResponseProductNameMax),
+  "detail": zod.string().min(1).max(saveProductDraftResponseProductDetailMax),
+  "category": zod.enum(['Keyboards', 'Audio', 'Mice', 'Studio']),
+  "priceFils": zod.int().min(1).max(saveProductDraftResponseProductPriceFilsMax),
+  "image": zod.string().min(1).max(saveProductDraftResponseProductImageMax),
+  "badge": zod.string().max(saveProductDraftResponseProductBadgeMax),
+  "position": zod.int().min(saveProductDraftResponseProductPositionMin).max(saveProductDraftResponseProductPositionMax),
+  "retired": zod.boolean()
+}),
+  "revision": zod.int(),
+  "baseRevision": zod.int()
+})
+
+
+export const discardProductDraftPathIdMax = 80;
+
+
+export const discardProductDraftPathIdRegExp = new RegExp('^[a-z0-9-]+$');
+
+
+export const DiscardProductDraftParams = zod.object({
+  "id": zod.coerce.string().min(1).max(discardProductDraftPathIdMax).regex(discardProductDraftPathIdRegExp)
+})
+
+
+
+
+export const DiscardProductDraftBody = zod.object({
+  "expectedRevision": zod.int().min(1)
+})
+
+export const DiscardProductDraftResponse = zod.void()
+
+
+export const publishProductDraftPathIdMax = 80;
+
+
+export const publishProductDraftPathIdRegExp = new RegExp('^[a-z0-9-]+$');
+
+
+export const PublishProductDraftParams = zod.object({
+  "id": zod.coerce.string().min(1).max(publishProductDraftPathIdMax).regex(publishProductDraftPathIdRegExp)
+})
+
+
+
+
+export const PublishProductDraftBody = zod.object({
+  "expectedRevision": zod.int().min(1)
+})
+
+export const publishProductDraftResponsePriceFilsMin = 0;
+
+
+
+export const PublishProductDraftResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "detail": zod.string(),
+  "category": zod.enum(['Keyboards', 'Audio', 'Mice', 'Studio']),
+  "priceFils": zod.int().min(publishProductDraftResponsePriceFilsMin),
+  "image": zod.string(),
+  "badge": zod.string(),
+  "position": zod.int(),
+  "retired": zod.boolean(),
+  "revision": zod.int()
+})
+
+
 export const listStoreProductsResponsePriceFilsMin = 0;
 
 
@@ -19,12 +198,17 @@ export const ListStoreProductsResponseItem = zod.object({
   "category": zod.enum(['Keyboards', 'Audio', 'Mice', 'Studio']),
   "priceFils": zod.int().min(listStoreProductsResponsePriceFilsMin),
   "image": zod.string(),
-  "badge": zod.string()
+  "badge": zod.string(),
+  "position": zod.int(),
+  "retired": zod.boolean(),
+  "revision": zod.int()
 })
 export const ListStoreProductsResponse = zod.array(ListStoreProductsResponseItem)
 
 
 export const getStoreCartResponseLinesItemQuantityMax = 99;
+
+export const getStoreCartResponseLinesItemProductPriceFilsMin = 0;
 
 export const getStoreCartResponseSubtotalFilsMin = 0;
 
@@ -33,7 +217,20 @@ export const getStoreCartResponseSubtotalFilsMin = 0;
 export const GetStoreCartResponse = zod.object({
   "lines": zod.array(zod.object({
   "productId": zod.string(),
-  "quantity": zod.int().min(1).max(getStoreCartResponseLinesItemQuantityMax)
+  "quantity": zod.int().min(1).max(getStoreCartResponseLinesItemQuantityMax),
+  "product": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "detail": zod.string(),
+  "category": zod.enum(['Keyboards', 'Audio', 'Mice', 'Studio']),
+  "priceFils": zod.int().min(getStoreCartResponseLinesItemProductPriceFilsMin),
+  "image": zod.string(),
+  "badge": zod.string(),
+  "position": zod.int(),
+  "retired": zod.boolean(),
+  "revision": zod.int()
+}),
+  "unavailable": zod.boolean()
 })),
   "subtotalFils": zod.int().min(getStoreCartResponseSubtotalFilsMin),
   "checkoutAvailable": zod.literal(false)
@@ -54,6 +251,8 @@ export const ChangeStoreCartBody = zod.object({
 
 export const changeStoreCartResponseLinesItemQuantityMax = 99;
 
+export const changeStoreCartResponseLinesItemProductPriceFilsMin = 0;
+
 export const changeStoreCartResponseSubtotalFilsMin = 0;
 
 
@@ -61,7 +260,20 @@ export const changeStoreCartResponseSubtotalFilsMin = 0;
 export const ChangeStoreCartResponse = zod.object({
   "lines": zod.array(zod.object({
   "productId": zod.string(),
-  "quantity": zod.int().min(1).max(changeStoreCartResponseLinesItemQuantityMax)
+  "quantity": zod.int().min(1).max(changeStoreCartResponseLinesItemQuantityMax),
+  "product": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "detail": zod.string(),
+  "category": zod.enum(['Keyboards', 'Audio', 'Mice', 'Studio']),
+  "priceFils": zod.int().min(changeStoreCartResponseLinesItemProductPriceFilsMin),
+  "image": zod.string(),
+  "badge": zod.string(),
+  "position": zod.int(),
+  "retired": zod.boolean(),
+  "revision": zod.int()
+}),
+  "unavailable": zod.boolean()
 })),
   "subtotalFils": zod.int().min(changeStoreCartResponseSubtotalFilsMin),
   "checkoutAvailable": zod.literal(false)

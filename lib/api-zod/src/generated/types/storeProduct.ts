@@ -16,4 +16,7 @@ export interface StoreProduct {
   priceFils: number;
   image: string;
   badge: string;
+  position: number;
+  retired: boolean;
+  revision: number;
 }

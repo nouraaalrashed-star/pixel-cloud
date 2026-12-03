@@ -1,1 +1,2 @@
 - [Pixel Cloud brand](pixel-cloud-brand.md) — Audience and visual direction for the premium gaming store.
+- [Merchant access](merchant-access.md) — Keep shopping public for signed-in merchants; never infer owner privileges from signup.

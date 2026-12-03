@@ -56,6 +56,7 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
   const [help, setHelp] = useState("");
   const modalRef = useRef<HTMLElement>(null);
   const featured = [products.find((p) => p.id === "halo-75") ?? products[0], products.find((p) => p.id === "luna-audio") ?? products[0], products.find((p) => p.id === "drift-mouse") ?? products[0]];
+  const audioFeature = products.find((p) => p.category === "Audio");
 
   const visibleProducts = useMemo(() => products.filter((product) => {
     const matchesCategory = category === "All" || product.category === category;
@@ -63,15 +64,17 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
     const needle = query.trim().toLowerCase();
     const matchesSearch = !needle || `${product.name} ${product.detail} ${product.category}`.toLowerCase().includes(needle);
     return matchesCategory && matchesSaved && matchesSearch;
-  }), [category, favorites, query, savedOnly]);
-  const bagItems = products.filter((product) => bag[product.id]);
+  }), [products, category, favorites, query, savedOnly]);
+  const bagItems = (cart?.lines ?? []).map((line) => ({
+    ...line.product, price: line.product.priceFils / 1000, unavailable: line.unavailable,
+  }));
   const bagCount = Object.values(bag).reduce((sum, quantity) => sum + quantity, 0);
   const subtotal = (cart?.subtotalFils ?? 0) / 1000;
-  const slides = [
+  const slides = products.length ? [
     { eyebrow: "A softer kind of power", title: <>Your cozy<br /><em>corner.</em></>, copy: "Meet the pieces that make every session feel a little more like you.", product: featured[0], image: featured[0].image, action: "Shop the signature" },
     { eyebrow: "Sound, softened", title: <>Stay in your<br /><em>own orbit.</em></>, copy: "A featherlight fit. A fuller sound. Nothing between you and the moment.", product: featured[1], image: featured[1].image, action: "Explore the collection" },
     { eyebrow: "Small details, big feeling", title: <>Make room<br /><em>for your flow.</em></>, copy: "A considered edit of gear for the hours, habits and worlds that are yours.", product: featured[2], image: featured[2].image, action: "Find your flow" },
-  ];
+  ] : [];
   const activeSlide = slides[slide];
 
   useEffect(() => {
@@ -187,7 +190,7 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
       </div>
       {cartError && <div className="pc-store-notice" role="alert">Your saved bag couldn’t load. Shopping actions are paused to protect it. <button type="button" onClick={retryCart}>Retry bag</button></div>}
 
-      <section className="pc-promo" id="top" aria-label="Featured collection">
+      {activeSlide && <section className="pc-promo" id="top" aria-label="Featured collection">
         <div className="pc-promo-copy">
           <div className="pc-eyebrow"><span className="pc-live-dot" />{activeSlide.eyebrow}</div>
           <div className="pc-slide-count">0{slide + 1} <span>/ 03</span></div>
@@ -211,7 +214,7 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
           <span className="pc-art-stamp">DESIGNED<br />TO FEEL<br />LIKE YOU</span>
         </div>
         <div className="pc-promo-foot"><span>01 — CONSIDERED GEAR FOR YOUR OWN LITTLE WORLD</span><span>SCROLL TO EXPLORE ↓</span></div>
-      </section>
+      </section>}
 
       <section className="pc-shortcuts" aria-label="Shop by category">
         <div className="pc-shortcut-intro"><span className="pc-section-kicker">Find your frequency</span><h2>What are you<br />in the mood for?</h2><p>Start with the piece that changes everything.</p></div>
@@ -255,24 +258,39 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
         <button className="pc-view-all" type="button" onClick={() => { setCategory("All"); setSavedOnly(false); setQuery(""); }}>View the full edit <ArrowRight size={15} /></button>
       </section>
 
-      <section className="pc-feature">
+      {audioFeature && <section className="pc-feature">
         <div className="pc-feature-panel">
-          <div className="pc-feature-copy"><div className="pc-section-kicker">The sound of your own space</div><h2>A little closer<br />to your world.</h2><p>Luna Audio brings every detail into focus, with a featherlight fit made for long sessions and softer landings.</p><button className="pc-primary" type="button" onClick={() => goToCategory("Audio")}>Explore Audio <ArrowRight size={15} /></button></div>
-          <div className="pc-feature-image"><img src="/images/pixel-cloud-headset.webp" alt="Luna Audio over-ear headset in pearl, silver, and lilac" loading="lazy" /><span className="pc-feature-index">PC SOUND STUDY / 02</span></div>
+          <div className="pc-feature-copy"><div className="pc-section-kicker">The sound of your own space</div><h2>A little closer<br />to your world.</h2><p>{audioFeature.name} — {audioFeature.detail}</p><button className="pc-primary" type="button" onClick={() => goToCategory("Audio")}>Explore Audio <ArrowRight size={15} /></button></div>
+          <div className="pc-feature-image"><img src={audioFeature.image} alt={audioFeature.name} loading="lazy" /><span className="pc-feature-index">PC SOUND STUDY / 02</span></div>
         </div>
-      </section>
+      </section>}
 
       <section className="pc-note" id="our-world"><div><span className="pc-section-kicker">A space of your own</span><h2>Your setup should feel like <em>your space.</em></h2></div><p>Not an apology for it. We make high-performance gear for the whole picture: the frame you’re chasing, the playlist between rounds, the soft glow across your desk. Designed to work beautifully, and to belong beautifully.</p></section>
 
       <footer className="pc-footer">
         <div className="pc-footer-main"><div className="pc-footer-brand"><a className="pc-brand" href="#top"><PixelCloudMark /><span className="pc-brand-name">pixel cloud</span></a><p>Your cozy corner.</p></div><div className="pc-footer-links"><div><strong>Explore</strong><button type="button" onClick={() => goToCategory("All")}>Shop all</button><button type="button" onClick={() => goToCategory("Keyboards")}>Keyboards</button><button type="button" onClick={() => goToCategory("Audio")}>Audio</button></div><div><strong>Pixel Cloud</strong><a href="#our-world">Our world</a><a href="#our-world">Made to belong</a><a href="#collection">Find your setup</a></div><div><strong>A little help</strong><button type="button" onClick={() => setHelp("Product care")}>Product care</button><button type="button" onClick={() => setHelp("Get in touch")}>Get in touch</button><button type="button" onClick={() => setDrawerOpen(true)}>Your bag ({bagCount})</button></div></div></div>
-        <div className="pc-footer-bottom"><span>© {new Date().getFullYear()} PIXEL CLOUD STUDIO</span><span>MADE FOR YOUR OWN LITTLE WORLD</span></div>
+        <div className="pc-footer-bottom"><span>© {new Date().getFullYear()} PIXEL CLOUD STUDIO</span><a href={`${import.meta.env.BASE_URL}merchant`}>Merchant catalog</a><span>MADE FOR YOUR OWN LITTLE WORLD</span></div>
       </footer>
 
       {drawerOpen && <div className="pc-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDrawerOpen(false); }}>
         <aside ref={modalRef} className="pc-drawer" role="dialog" aria-modal="true" aria-labelledby="pc-bag-title" aria-busy={busy}>
           <div className="pc-drawer-head"><div><span className="pc-section-kicker">Your edit so far</span><h2 id="pc-bag-title">Your bag <span>({bagCount})</span></h2></div><button className="pc-close" type="button" aria-label="Close bag" onClick={() => setDrawerOpen(false)}><X size={19} /></button></div>
-          <div className="pc-bag-items">{cartError ? <div className="pc-bag-empty" role="alert"><p>Your bag couldn’t load.</p><button type="button" onClick={retryCart}>Retry bag</button></div> : !cartReady ? <p role="status">Loading your saved bag…</p> : bagItems.length ? bagItems.map((product) => <div className="pc-bag-item" key={product.id}><img src={product.image} alt="" /><div><h3>{product.name}</h3><p>{product.detail}</p><div className="pc-qty"><button type="button" disabled={busy} aria-label={`Remove one ${product.name}`} onClick={() => void changeQuantity(product.id, -1)}><Minus size={12} /></button><span>{bag[product.id]}</span><button type="button" disabled={busy || bag[product.id] >= 99} aria-label={`Add one ${product.name}`} onClick={() => void changeQuantity(product.id, 1)}><Plus size={12} /></button></div><button className="pc-remove-line" type="button" disabled={busy} aria-label={`Remove ${product.name} from bag`} onClick={() => void changeQuantity(product.id, -bag[product.id])}>Remove</button></div><span className="pc-bag-price">{formatKwd(product.price * bag[product.id])}</span></div>) : <div className="pc-bag-empty"><ShoppingBag size={26} /><p>Your next favorite is out there.</p><span>Start with something that feels like you.</span><button type="button" onClick={() => { setDrawerOpen(false); document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" }); }}>Explore the edit <ArrowRight size={14} /></button></div>}</div>
+          <div className="pc-bag-items">{cartError ? <div className="pc-bag-empty" role="alert"><p>Your bag couldn’t load.</p><button type="button" onClick={retryCart}>Retry bag</button></div> : !cartReady ? <p role="status">Loading your saved bag…</p> : bagItems.length ? bagItems.map((product) => (
+            <div className="pc-bag-item" key={product.id}>
+              <img src={product.image} alt="" />
+              <div>
+                <h3>{product.name}</h3><p>{product.detail}</p>
+                {product.unavailable && <p role="status"><strong>No longer available.</strong> Kept in your bag; excluded from subtotal.</p>}
+                <div className="pc-qty">
+                  <button type="button" disabled={busy} aria-label={`Remove one ${product.name}`} onClick={() => void changeQuantity(product.id, -1)}><Minus size={12} /></button>
+                  <span>{bag[product.id]}</span>
+                  <button type="button" disabled={busy || product.unavailable || bag[product.id] >= 99} aria-label={`Add one ${product.name}`} onClick={() => void changeQuantity(product.id, 1)}><Plus size={12} /></button>
+                </div>
+                <button className="pc-remove-line" type="button" disabled={busy} aria-label={`Remove ${product.name} from bag`} onClick={() => void changeQuantity(product.id, -bag[product.id])}>Remove</button>
+              </div>
+              <span className="pc-bag-price">{product.unavailable ? "Unavailable" : formatKwd(product.price * bag[product.id])}</span>
+            </div>
+          )) : <div className="pc-bag-empty"><ShoppingBag size={26} /><p>Your next favorite is out there.</p><span>Start with something that feels like you.</span><button type="button" onClick={() => { setDrawerOpen(false); document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" }); }}>Explore the edit <ArrowRight size={15} /></button></div>}</div>
           <div className="pc-bag-total"><div><span>Subtotal</span><strong>{cartError || !cartReady ? "—" : formatKwd(subtotal)}</strong></div><button className="pc-primary" type="button" disabled>Checkout unavailable <ArrowRight size={14} /></button></div>
         </aside>
       </div>}

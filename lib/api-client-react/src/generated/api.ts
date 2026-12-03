@@ -27,6 +27,10 @@ import type {
 import type {
   CartLineChange,
   HealthStatus,
+  MerchantCatalog,
+  ProductDraft,
+  ProductDraftInput,
+  PublicationInput,
   StoreCart,
   StoreProduct
 } from './api.schemas';
@@ -57,6 +61,350 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetMerchantCatalogUrl = () => {
+
+
+
+
+  return `/api/merchant/catalog`
+}
+
+export const getMerchantCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<MerchantCatalog> => {
+
+  return customFetch<MerchantCatalog>(getGetMerchantCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMerchantCatalogQueryKey = () => {
+    return [
+    `/api/merchant/catalog`
+    ] as const;
+    }
+
+
+export const getGetMerchantCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getMerchantCatalog>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMerchantCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMerchantCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMerchantCatalog>>> = ({ signal }) => getMerchantCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMerchantCatalog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMerchantCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getMerchantCatalog>>>
+export type GetMerchantCatalogQueryError = ErrorType<void>
+
+
+export function useGetMerchantCatalog<TData = Awaited<ReturnType<typeof getMerchantCatalog>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMerchantCatalog>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMerchantCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof getMerchantCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMerchantCatalog<TData = Awaited<ReturnType<typeof getMerchantCatalog>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMerchantCatalog>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMerchantCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof getMerchantCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMerchantCatalog<TData = Awaited<ReturnType<typeof getMerchantCatalog>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMerchantCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetMerchantCatalog<TData = Awaited<ReturnType<typeof getMerchantCatalog>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMerchantCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMerchantCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveProductDraftUrl = (id: string,) => {
+
+
+
+
+  return `/api/merchant/products/${id}/draft`
+}
+
+export const saveProductDraft = async (id: string,
+    productDraftInput: ProductDraftInput, options?: Parameters<typeof customFetch>[1]): Promise<ProductDraft> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProductDraft>(getSaveProductDraftUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(productDraftInput)
+  }
+);}
+
+
+
+
+
+export const getSaveProductDraftMutationKey = () => ['saveProductDraft'] as const;
+
+export const getSaveProductDraftMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveProductDraft>>, TError,SaveProductDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveProductDraft>>, TError,SaveProductDraftMutationVariables, TContext> => {
+
+const mutationKey = getSaveProductDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveProductDraft>>, SaveProductDraftMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  saveProductDraft(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveProductDraftMutationResult = NonNullable<Awaited<ReturnType<typeof saveProductDraft>>>
+    export type SaveProductDraftMutationBody = BodyType<ProductDraftInput>
+    export type SaveProductDraftMutationError = ErrorType<void>
+    export type SaveProductDraftMutationVariables = {id: string;data: BodyType<ProductDraftInput>}
+
+    export const useSaveProductDraft = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveProductDraft>>, TError,SaveProductDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveProductDraft>>,
+        TError,
+        SaveProductDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveProductDraftMutationOptions(options), queryClient);
+    }
+
+export const getDiscardProductDraftUrl = (id: string,) => {
+
+
+
+
+  return `/api/merchant/products/${id}/discard`
+}
+
+export const discardProductDraft = async (id: string,
+    publicationInput: PublicationInput, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<void>(getDiscardProductDraftUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(publicationInput)
+  }
+);}
+
+
+
+
+
+export const getDiscardProductDraftMutationKey = () => ['discardProductDraft'] as const;
+
+export const getDiscardProductDraftMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof discardProductDraft>>, TError,DiscardProductDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof discardProductDraft>>, TError,DiscardProductDraftMutationVariables, TContext> => {
+
+const mutationKey = getDiscardProductDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof discardProductDraft>>, DiscardProductDraftMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  discardProductDraft(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DiscardProductDraftMutationResult = NonNullable<Awaited<ReturnType<typeof discardProductDraft>>>
+    export type DiscardProductDraftMutationBody = BodyType<PublicationInput>
+    export type DiscardProductDraftMutationError = ErrorType<void>
+    export type DiscardProductDraftMutationVariables = {id: string;data: BodyType<PublicationInput>}
+
+    export const useDiscardProductDraft = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof discardProductDraft>>, TError,DiscardProductDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof discardProductDraft>>,
+        TError,
+        DiscardProductDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDiscardProductDraftMutationOptions(options), queryClient);
+    }
+
+export const getPublishProductDraftUrl = (id: string,) => {
+
+
+
+
+  return `/api/merchant/products/${id}/publish`
+}
+
+export const publishProductDraft = async (id: string,
+    publicationInput: PublicationInput, options?: Parameters<typeof customFetch>[1]): Promise<StoreProduct> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StoreProduct>(getPublishProductDraftUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(publicationInput)
+  }
+);}
+
+
+
+
+
+export const getPublishProductDraftMutationKey = () => ['publishProductDraft'] as const;
+
+export const getPublishProductDraftMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishProductDraft>>, TError,PublishProductDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishProductDraft>>, TError,PublishProductDraftMutationVariables, TContext> => {
+
+const mutationKey = getPublishProductDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishProductDraft>>, PublishProductDraftMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  publishProductDraft(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishProductDraftMutationResult = NonNullable<Awaited<ReturnType<typeof publishProductDraft>>>
+    export type PublishProductDraftMutationBody = BodyType<PublicationInput>
+    export type PublishProductDraftMutationError = ErrorType<void>
+    export type PublishProductDraftMutationVariables = {id: string;data: BodyType<PublicationInput>}
+
+    export const usePublishProductDraft = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishProductDraft>>, TError,PublishProductDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publishProductDraft>>,
+        TError,
+        PublishProductDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublishProductDraftMutationOptions(options), queryClient);
+    }
 
 export const getListStoreProductsUrl = () => {
 
