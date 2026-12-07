@@ -266,7 +266,7 @@ export function PixelCloud({
   };
   const toggleFavorite = async (id: string) => {
     if (!userEmail) {
-      openAuthModal("login", "Log in to save favorites to your account.", id);
+      openAuthModal("login", "Log in or sign up to save favorites to your account.", id);
       return;
     }
     if (favoritesBusy) return;
@@ -349,7 +349,7 @@ export function PixelCloud({
               aria-pressed={savedOnly}
               onClick={() => {
                 if (!userEmail) {
-                  openAuthModal("login", "Log in to view your saved favorites.");
+                  openAuthModal("login", "Log in or sign up to view your saved favorites.");
                   return;
                 }
                 setSavedOnly((saved) => !saved);

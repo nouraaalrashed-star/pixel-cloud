@@ -20,11 +20,12 @@ function isServerSecretKey(key: string): boolean {
 router.get("/supabase-config", (_req, res): void => {
   res.set("Cache-Control", "no-store");
   const url = process.env.SUPABASE_URL?.trim();
-  const anonKey = process.env.SUPABASE_ANON_KEY?.trim();
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  const anonKey = publishableKey || process.env.SUPABASE_ANON_KEY?.trim();
 
   if (!url || !anonKey) {
     res.status(503).json({
-      error: "Supabase configuration is missing. Set SUPABASE_URL and SUPABASE_ANON_KEY in Secrets.",
+      error: "Supabase configuration is missing. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.",
     });
     return;
   }
