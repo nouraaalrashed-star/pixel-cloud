@@ -200,6 +200,24 @@ body { margin: 0; }
 .pc-bag-total > div strong { font-weight: 700; }
 .pc-bag-total > .pc-primary { width: 100%; }
 .pc-prototype-note { margin: 12px 0 0; color: #8c8695; text-align: center; font-size: 9px; line-height: 1.6; }
+.pc-account-bar { display: flex; align-items: center; gap: 8px; }
+.pc-user-email { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pc-deep); font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: rgba(243,244,247,.55); border: 1px solid rgba(110,90,158,.18); }
+.pc-auth-btn { height: 39px; padding: 0 14px; border: 1px solid rgba(110,90,158,.24); border-radius: 999px; background: var(--pc-paper); color: var(--pc-deep); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11px; font-weight: 600; white-space: nowrap; transition: transform .2s, background .2s; }
+.pc-auth-btn:hover { transform: translateY(-2px); background: #fff; }
+.pc-overlay-center { justify-content: center; align-items: center; padding: 18px; }
+.pc-auth-modal { width: min(430px, 100%); padding: 28px; border: 1px solid var(--pc-silver); border-radius: 26px; background: #f7f7fa; box-shadow: 0 24px 60px rgba(45,36,63,.2); animation: pc-enter .22s ease; }
+.pc-auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 20px; padding: 4px; border-radius: 999px; background: #eceaf3; border: 1px solid rgba(199,203,212,.7); }
+.pc-auth-tabs button { height: 36px; border: 0; border-radius: 999px; background: transparent; color: #7e788c; font-size: 11px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s; }
+.pc-auth-tabs button.active { background: var(--pc-lavender); color: var(--pc-deep); }
+.pc-auth-prompt { margin: 16px 0 0; padding: 11px 14px; border-radius: 14px; background: #efeaf8; border: 1px solid rgba(110,90,158,.18); color: var(--pc-deep); font-size: 11px; line-height: 1.5; }
+.pc-auth-form { display: grid; gap: 14px; margin-top: 18px; }
+.pc-auth-field { display: grid; gap: 6px; }
+.pc-auth-field span { color: var(--pc-deep); font: 9px 'Space Mono', monospace; text-transform: uppercase; letter-spacing: .07em; }
+.pc-auth-field input { height: 42px; padding: 0 14px; border: 1px solid var(--pc-silver); border-radius: 14px; background: #fff; color: var(--pc-deep); font-size: 12px; font-family: var(--pc-font); }
+.pc-auth-field input::placeholder { color: #9c96a8; }
+.pc-auth-error { margin: 0; padding: 10px 12px; border-radius: 12px; background: #faeef2; border: 1px solid #e6bcc8; color: #8c2f48; font-size: 11px; line-height: 1.5; }
+.pc-auth-info { margin: 0; padding: 10px 12px; border-radius: 12px; background: #eef6f2; border: 1px solid #bfdccc; color: #2f6b4f; font-size: 11px; line-height: 1.5; }
+.pc-auth-submit { width: 100%; margin-top: 4px; }
 .pc-toast { position: fixed; z-index: 40; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 28px); padding: 13px 18px; border: 1px solid rgba(255,255,255,.4); border-radius: 30px; background: var(--pc-deep); color: #f7f5fb; box-shadow: 0 12px 30px rgba(62,50,89,.23); font-size: 10px; animation: pc-fade .2s ease; }
 .pc-toast svg { flex: 0 0 auto; color: var(--pc-lavender); }
 @keyframes pc-float { 0%,100% { transform: translateY(0) rotate(-.5deg); } 50% { transform: translateY(-8px) rotate(.4deg); } }
@@ -225,6 +243,11 @@ body { margin: 0; }
   .pc-navlinks { display: flex; gap: 14px; margin: 0 auto; }
   .pc-navlinks a, .pc-navlinks button { min-height: 44px; display: flex; align-items: center; padding: 0; font-size: 11px; }
   .pc-nav-actions { gap: 6px; }
+  .pc-account-bar { gap: 5px; }
+  .pc-user-email { max-width: 96px; font-size: 9px; padding: 4px 8px; }
+  .pc-auth-btn { height: 33px; padding: 0 10px; font-size: 10px; }
+  .pc-auth-btn span { display: none; }
+  .pc-auth-modal { padding: 22px 18px; border-radius: 22px; }
   .pc-icon-button { width: 36px; height: 36px; border: 0; background: transparent; }
   .pc-bag-trigger { width: 37px; height: 37px; padding: 0; border: 0; border-radius: 50%; justify-content: center; }
   .pc-bag-trigger > span { display: none; }

@@ -1,20 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { StoreCart } from "@workspace/api-client-react";
-import { ArrowRight, Heart, Minus, Plus, Search, ShoppingBag, Sparkles, X } from "lucide-react";
+import { ArrowRight, Heart, LogOut, Minus, Plus, Search, ShoppingBag, Sparkles, X } from "lucide-react";
 import "./_group.css";
 
-type Category = "All" | "Keyboards" | "Audio" | "Mice" | "Studio";
-type Product = {
+export type Product = {
   id: string;
   name: string;
   detail: string;
-  category: Exclude<Category, "All">;
+  category: string;
   price: number;
   image: string;
   badge: string;
 };
 
-const categories: Category[] = ["All", "Keyboards", "Audio", "Mice", "Studio"];
+type AuthMode = "login" | "signup";
+
+const defaultCategories = ["All", "Keyboards", "Audio", "Mice", "Studio"];
 const formatKwd = (price: number) => `${price.toFixed(3)} KWD`;
 
 function PixelCloudMark() {
@@ -36,16 +37,34 @@ type Props = {
   busy: boolean;
   retryCart: () => void;
   changeLine: (productId: string, delta: number) => Promise<void>;
+  userEmail: string | null;
+  authReady: boolean;
+  favorites: string[];
+  favoritesBusy: boolean;
+  onToggleFavorite: (productId: string, currentlyFavorite: boolean) => Promise<void>;
+  onSignIn: (email: string, password: string) => Promise<void>;
+  onSignUp: (email: string, password: string) => Promise<{ needsConfirmation: boolean }>;
+  onSignOut: () => Promise<void>;
 };
 
-export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCart, changeLine }: Props) {
-  const [category, setCategory] = useState<Category>("All");
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    try {
-      const value: unknown = JSON.parse(localStorage.getItem("pc_saved") || "[]");
-      return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
-    } catch { return []; }
-  });
+export function PixelCloud({
+  products,
+  cart,
+  cartError,
+  cartReady,
+  busy,
+  retryCart,
+  changeLine,
+  userEmail,
+  authReady,
+  favorites,
+  favoritesBusy,
+  onToggleFavorite,
+  onSignIn,
+  onSignUp,
+  onSignOut,
+}: Props) {
+  const [category, setCategory] = useState<string>("All");
   const [savedOnly, setSavedOnly] = useState(false);
   const bag: Record<string, number> = Object.fromEntries((cart?.lines ?? []).map((line) => [line.productId, line.quantity]));
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -53,8 +72,23 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState("");
   const [help, setHelp] = useState("");
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode>("login");
+  const [authPrompt, setAuthPrompt] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authInfo, setAuthInfo] = useState("");
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [pendingFavoriteId, setPendingFavoriteId] = useState<string | null>(null);
   const modalRef = useRef<HTMLElement>(null);
-  const featured = products.find((p) => p.id === "halo-75") ?? products[0];
+
+  const categories = useMemo(() => {
+    const extra = products.map((p) => p.category).filter((c) => !defaultCategories.includes(c));
+    return [...defaultCategories, ...Array.from(new Set(extra))];
+  }, [products]);
+
+  const featured = products.find((p) => p.name.trim().toLowerCase() === "halo 75") ?? products[0];
 
   const visibleProducts = useMemo(() => products.filter((product) => {
     const matchesCategory = category === "All" || product.category === category;
@@ -63,6 +97,7 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
     const matchesSearch = !needle || `${product.name} ${product.detail} ${product.category}`.toLowerCase().includes(needle);
     return matchesCategory && matchesSaved && matchesSearch;
   }), [products, category, favorites, query, savedOnly]);
+
   const bagItems = (cart?.lines ?? []).map((line) => ({
     ...line.product, price: line.product.priceFils / 1000, unavailable: line.unavailable,
   }));
@@ -70,25 +105,14 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
   const subtotal = (cart?.subtotalFils ?? 0) / 1000;
 
   useEffect(() => {
-    try { localStorage.setItem("pc_saved", JSON.stringify(favorites)); }
-    catch { setToast("Saved pieces could not be stored on this browser."); }
-  }, [favorites]);
-
-  useEffect(() => {
-    const sync = (event: StorageEvent) => {
-      if (event.key !== "pc_saved") return;
-      try {
-        const next: unknown = JSON.parse(event.newValue || "[]");
-        if (Array.isArray(next)) setFavorites(next.filter((id): id is string => typeof id === "string"));
-      } catch { /* Keep the current shortlist if another tab wrote invalid data. */ }
-    };
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, []);
+    if (!userEmail) {
+      setSavedOnly(false);
+    }
+  }, [userEmail]);
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(""), 2400);
+    const timer = window.setTimeout(() => setToast(""), 2600);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -108,13 +132,21 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
   }, [searchOpen]);
 
   useEffect(() => {
-    if (!drawerOpen && !help) return;
+    if (!drawerOpen && !help && !authOpen) return;
     const previousFocus = document.activeElement as HTMLElement | null;
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    modalRef.current?.querySelector<HTMLElement>("button")?.focus();
+    const initialTarget = authOpen
+      ? modalRef.current?.querySelector<HTMLElement>("input")
+      : modalRef.current?.querySelector<HTMLElement>("button");
+    initialTarget?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setDrawerOpen(false); setHelp(""); }
+      if (event.key === "Escape") {
+        setDrawerOpen(false);
+        setHelp("");
+        setAuthOpen(false);
+        setPendingFavoriteId(null);
+      }
       if (event.key === "Tab") {
         const focusable = Array.from(modalRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input') ?? []);
         const first = focusable[0];
@@ -130,9 +162,94 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
       document.body.style.overflow = oldOverflow;
       previousFocus?.focus();
     };
-  }, [drawerOpen, help]);
+  }, [drawerOpen, help, authOpen]);
 
-  const goToCategory = (nextCategory: Category) => {
+  const openAuthModal = (mode: AuthMode, prompt = "", productToFavorite: string | null = null) => {
+    setSearchOpen(false);
+    setAuthMode(mode);
+    setAuthPrompt(prompt);
+    setAuthError("");
+    setAuthInfo("");
+    setAuthPassword("");
+    setPendingFavoriteId(productToFavorite);
+    setAuthOpen(true);
+  };
+
+  const closeAuthModal = () => {
+    setAuthOpen(false);
+    setAuthError("");
+    setAuthInfo("");
+    setPendingFavoriteId(null);
+  };
+
+  const handleAuthSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const email = authEmail.trim();
+    if (!email || !authPassword) {
+      setAuthError("Please enter both your email and password.");
+      return;
+    }
+    setAuthSubmitting(true);
+    setAuthError("");
+    setAuthInfo("");
+    try {
+      if (authMode === "login") {
+        await onSignIn(email, authPassword);
+        const queuedId = pendingFavoriteId;
+        closeAuthModal();
+        setAuthPassword("");
+        if (queuedId) {
+          try {
+            await onToggleFavorite(queuedId, false);
+            setToast("Logged in and saved to your favorites");
+          } catch {
+            setToast("Logged in");
+          }
+        } else {
+          setToast("Welcome back");
+        }
+      } else {
+        const { needsConfirmation } = await onSignUp(email, authPassword);
+        if (needsConfirmation) {
+          setAuthInfo("Check your email to confirm your account, then log in.");
+          setAuthPassword("");
+        } else {
+          const queuedId = pendingFavoriteId;
+          closeAuthModal();
+          setAuthPassword("");
+          if (queuedId) {
+            try {
+              await onToggleFavorite(queuedId, false);
+              setToast("Account created and saved to your favorites");
+            } catch {
+              setToast("Account created");
+            }
+          } else {
+            setToast("Welcome to Pixel Cloud");
+          }
+        }
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Authentication failed. Please try again.");
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setAuthSubmitting(true);
+    try {
+      await onSignOut();
+      setSavedOnly(false);
+      setToast("Logged out");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Could not log out. Please try again.");
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const goToCategory = (nextCategory: string) => {
     setCategory(nextCategory);
     setSavedOnly(false);
     setQuery("");
@@ -147,10 +264,19 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
       setToast(`${product?.name || "Item"} added to your bag`);
     } catch { setToast("Your bag wasn't changed. Please retry. Maximum 99 of each piece."); }
   };
-  const toggleFavorite = (id: string) => {
+  const toggleFavorite = async (id: string) => {
+    if (!userEmail) {
+      openAuthModal("login", "Log in to save favorites to your account.", id);
+      return;
+    }
+    if (favoritesBusy) return;
     const wasFavorite = favorites.includes(id);
-    setFavorites((current) => wasFavorite ? current.filter((item) => item !== id) : [...current, id]);
-    setToast(wasFavorite ? "Removed from your saved pieces" : "Saved for your next session");
+    try {
+      await onToggleFavorite(id, wasFavorite);
+      setToast(wasFavorite ? "Removed from your saved pieces" : "Saved for your next session");
+    } catch {
+      setToast("Could not update your favorites. Please try again.");
+    }
   };
   const changeQuantity = async (id: string, delta: number) => {
     if (!cartReady || busy) return;
@@ -167,6 +293,19 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
           <a href="#our-world" onClick={() => setSearchOpen(false)}>About</a>
         </nav>
         <div className="pc-nav-actions">
+          {authReady && (userEmail ? (
+            <div className="pc-account-bar">
+              <span className="pc-user-email" title={userEmail}>{userEmail}</span>
+              <button className="pc-auth-btn" type="button" disabled={authSubmitting} onClick={() => void handleSignOut()} aria-label="Log out">
+                <LogOut size={14} strokeWidth={1.8} />
+                <span>Log out</span>
+              </button>
+            </div>
+          ) : (
+            <button className="pc-auth-btn" type="button" onClick={() => openAuthModal("login")}>
+              Log in
+            </button>
+          ))}
           <button className="pc-icon-button" type="button" aria-label={searchOpen ? "Close search" : "Search products"} aria-expanded={searchOpen} aria-controls="pc-search-panel" onClick={() => setSearchOpen((open) => !open)}>
             {searchOpen ? <X size={19} /> : <Search size={19} strokeWidth={1.7} />}
           </button>
@@ -204,7 +343,21 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
             {categories.map((item) => <button key={item} type="button" className={`pc-filter${category === item && !savedOnly ? " active" : ""}`} aria-pressed={category === item && !savedOnly} onClick={() => { setCategory(item); setSavedOnly(false); }}>{item}</button>)}
           </div>
           <div className="pc-collection-summary">
-            <button className="pc-saved-shortcut" type="button" aria-pressed={savedOnly} onClick={() => { setSavedOnly((saved) => !saved); setCategory("All"); }}><Heart size={14} fill={savedOnly ? "currentColor" : "none"} /> Saved pieces <span>{favorites.length}</span></button>
+            <button
+              className="pc-saved-shortcut"
+              type="button"
+              aria-pressed={savedOnly}
+              onClick={() => {
+                if (!userEmail) {
+                  openAuthModal("login", "Log in to view your saved favorites.");
+                  return;
+                }
+                setSavedOnly((saved) => !saved);
+                setCategory("All");
+              }}
+            >
+              <Heart size={14} fill={savedOnly ? "currentColor" : "none"} /> Saved pieces <span>{favorites.length}</span>
+            </button>
             <span className="pc-result-count" aria-live="polite">{visibleProducts.length} {visibleProducts.length === 1 ? "piece" : "pieces"}</span>
           </div>
         </div>
@@ -213,8 +366,17 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
             <article className="pc-product-card" key={product.id}>
               <div className="pc-product-visual">
                 <img src={product.image} alt={`${product.name}, ${product.detail}`} loading="lazy" />
-                <span className="pc-product-badge">{product.badge}</span>
-                <button className={`pc-fav${favorites.includes(product.id) ? " is-favorite" : ""}`} type="button" aria-label={`${favorites.includes(product.id) ? "Remove" : "Add"} ${product.name} ${favorites.includes(product.id) ? "from" : "to"} saved pieces`} aria-pressed={favorites.includes(product.id)} onClick={() => toggleFavorite(product.id)}><Heart size={17} strokeWidth={1.7} fill={favorites.includes(product.id) ? "currentColor" : "none"} /></button>
+                {product.badge && <span className="pc-product-badge">{product.badge}</span>}
+                <button
+                  className={`pc-fav${favorites.includes(product.id) ? " is-favorite" : ""}`}
+                  type="button"
+                  disabled={favoritesBusy}
+                  aria-label={`${favorites.includes(product.id) ? "Remove" : "Add"} ${product.name} ${favorites.includes(product.id) ? "from" : "to"} saved pieces`}
+                  aria-pressed={favorites.includes(product.id)}
+                  onClick={() => void toggleFavorite(product.id)}
+                >
+                  <Heart size={17} strokeWidth={1.7} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
+                </button>
                 <span className="pc-card-number">0{index + 1}</span>
                 <button className="pc-quick-add" type="button" disabled={busy || !cartReady || bag[product.id] >= 99} onClick={() => void addToBag(product.id)}><span>{busy ? "Saving bag…" : bag[product.id] >= 99 ? "Bag limit reached" : "Add to bag"}</span><span>{formatKwd(product.price)} <Plus size={14} /></span></button>
               </div>
@@ -230,6 +392,72 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
         <div className="pc-footer-main"><div className="pc-footer-brand"><a className="pc-brand" href="#top"><PixelCloudMark /><span className="pc-brand-name">pixel cloud</span></a><p>Your cozy corner.</p></div><div className="pc-footer-links"><div><strong>A little help</strong><button type="button" onClick={() => setHelp("Product care")}>Product care</button><button type="button" onClick={() => setHelp("Get in touch")}>Get in touch</button></div></div></div>
         <div className="pc-footer-bottom"><span>© {new Date().getFullYear()} PIXEL CLOUD STUDIO</span><a href={`${import.meta.env.BASE_URL}merchant`}>Merchant catalog</a><span>MADE FOR YOUR OWN LITTLE WORLD</span></div>
       </footer>
+
+      {authOpen && <div className="pc-overlay pc-overlay-center" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeAuthModal(); }}>
+        <section ref={modalRef} className="pc-auth-modal" role="dialog" aria-modal="true" aria-labelledby="pc-auth-title">
+          <div className="pc-drawer-head">
+            <div>
+              <span className="pc-section-kicker">Pixel Cloud account</span>
+              <h2 id="pc-auth-title">{authMode === "login" ? "Welcome back." : "Create your account."}</h2>
+            </div>
+            <button className="pc-close" type="button" aria-label="Close account dialog" onClick={closeAuthModal}><X size={19} /></button>
+          </div>
+          <div className="pc-auth-tabs" role="tablist" aria-label="Account mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={authMode === "login"}
+              className={authMode === "login" ? "active" : ""}
+              onClick={() => { setAuthMode("login"); setAuthError(""); setAuthInfo(""); }}
+            >
+              Log in
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={authMode === "signup"}
+              className={authMode === "signup" ? "active" : ""}
+              onClick={() => { setAuthMode("signup"); setAuthError(""); setAuthInfo(""); }}
+            >
+              Sign up
+            </button>
+          </div>
+          {authPrompt && <p className="pc-auth-prompt">{authPrompt}</p>}
+          <form className="pc-auth-form" onSubmit={(event) => void handleAuthSubmit(event)}>
+            <label className="pc-auth-field">
+              <span>Email</span>
+              <input
+                type="email"
+                autoComplete="email"
+                required
+                value={authEmail}
+                onChange={(event) => setAuthEmail(event.target.value)}
+                placeholder="you@example.com"
+              />
+            </label>
+            <label className="pc-auth-field">
+              <span>Password</span>
+              <input
+                type="password"
+                autoComplete={authMode === "login" ? "current-password" : "new-password"}
+                required
+                minLength={6}
+                value={authPassword}
+                onChange={(event) => setAuthPassword(event.target.value)}
+                placeholder={authMode === "signup" ? "At least 6 characters" : "Your password"}
+              />
+            </label>
+            {authError && <p className="pc-auth-error" role="alert">{authError}</p>}
+            {authInfo && <p className="pc-auth-info" role="status">{authInfo}</p>}
+            <button className="pc-primary pc-auth-submit" type="submit" disabled={authSubmitting}>
+              {authSubmitting
+                ? (authMode === "login" ? "Logging in…" : "Creating account…")
+                : (authMode === "login" ? "Log in" : "Sign up")}
+              <ArrowRight size={15} />
+            </button>
+          </form>
+        </section>
+      </div>}
 
       {drawerOpen && <div className="pc-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDrawerOpen(false); }}>
         <aside ref={modalRef} className="pc-drawer" role="dialog" aria-modal="true" aria-labelledby="pc-bag-title" aria-busy={busy}>
