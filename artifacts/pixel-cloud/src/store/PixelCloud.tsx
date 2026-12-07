@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { StoreCart } from "@workspace/api-client-react";
-import { ArrowDownRight, ArrowLeft, ArrowRight, Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, X } from "lucide-react";
+import { ArrowRight, Heart, Minus, Plus, Search, ShoppingBag, Sparkles, X } from "lucide-react";
 import "./_group.css";
 
 type Category = "All" | "Keyboards" | "Audio" | "Mice" | "Studio";
@@ -49,14 +49,12 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
   const [savedOnly, setSavedOnly] = useState(false);
   const bag: Record<string, number> = Object.fromEntries((cart?.lines ?? []).map((line) => [line.productId, line.quantity]));
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [mobileMenu, setMobileMenu] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [slide, setSlide] = useState(0);
   const [toast, setToast] = useState("");
   const [help, setHelp] = useState("");
   const modalRef = useRef<HTMLElement>(null);
-  const featured = [products.find((p) => p.id === "halo-75") ?? products[0], products.find((p) => p.id === "luna-audio") ?? products[0], products.find((p) => p.id === "drift-mouse") ?? products[0]];
-  const audioFeature = products.find((p) => p.category === "Audio");
+  const featured = products.find((p) => p.id === "halo-75") ?? products[0];
 
   const visibleProducts = useMemo(() => products.filter((product) => {
     const matchesCategory = category === "All" || product.category === category;
@@ -70,12 +68,6 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
   }));
   const bagCount = Object.values(bag).reduce((sum, quantity) => sum + quantity, 0);
   const subtotal = (cart?.subtotalFils ?? 0) / 1000;
-  const slides = products.length ? [
-    { eyebrow: "A softer kind of power", title: <>Your cozy<br /><em>corner.</em></>, copy: "Meet the pieces that make every session feel a little more like you.", product: featured[0], image: featured[0].image, action: "Shop the signature" },
-    { eyebrow: "Sound, softened", title: <>Stay in your<br /><em>own orbit.</em></>, copy: "A featherlight fit. A fuller sound. Nothing between you and the moment.", product: featured[1], image: featured[1].image, action: "Explore the collection" },
-    { eyebrow: "Small details, big feeling", title: <>Make room<br /><em>for your flow.</em></>, copy: "A considered edit of gear for the hours, habits and worlds that are yours.", product: featured[2], image: featured[2].image, action: "Find your flow" },
-  ] : [];
-  const activeSlide = slides[slide];
 
   useEffect(() => {
     try { localStorage.setItem("pc_saved", JSON.stringify(favorites)); }
@@ -104,12 +96,16 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
     const focusSearch = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        document.getElementById("pc-search")?.focus();
+        setSearchOpen(true);
       }
     };
     window.addEventListener("keydown", focusSearch);
     return () => window.removeEventListener("keydown", focusSearch);
   }, []);
+
+  useEffect(() => {
+    if (searchOpen) document.getElementById("pc-search")?.focus();
+  }, [searchOpen]);
 
   useEffect(() => {
     if (!drawerOpen && !help) return;
@@ -139,7 +135,8 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
   const goToCategory = (nextCategory: Category) => {
     setCategory(nextCategory);
     setSavedOnly(false);
-    setMobileMenu(false);
+    setQuery("");
+    setSearchOpen(false);
     document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
   };
   const addToBag = async (id: string) => {
@@ -163,74 +160,41 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
 
   return (
     <main className="pc-store">
-      <div className="pc-topline"><span>PIXEL CLOUD / KUWAIT</span><i /> A little more you in every detail <span className="pc-topline-side">THE SETUP EDIT</span></div>
       <header className="pc-header">
-        <button className="pc-icon-button pc-menu-trigger" type="button" aria-label="Toggle navigation" aria-expanded={mobileMenu} onClick={() => setMobileMenu((open) => !open)}>
-          {mobileMenu ? <X size={19} /> : <Menu size={19} />}
-        </button>
         <a className="pc-brand" href="#top" aria-label="Pixel Cloud home"><PixelCloudMark /><span className="pc-brand-name">pixel cloud</span></a>
-        <nav className={`pc-navlinks${mobileMenu ? " open" : ""}`} aria-label="Shop categories">
-          {categories.map((item) => <button key={item} className={category === item && !savedOnly ? "selected" : ""} type="button" onClick={() => goToCategory(item)}>{item === "All" ? "Shop all" : item}</button>)}
-          <a href="#our-world" onClick={() => setMobileMenu(false)}>Our world</a>
+        <nav className="pc-navlinks" aria-label="Main navigation">
+          <button type="button" onClick={() => goToCategory("All")}>Shop</button>
+          <a href="#our-world" onClick={() => setSearchOpen(false)}>About</a>
         </nav>
         <div className="pc-nav-actions">
-          <button className={`pc-icon-button${savedOnly ? " is-favorite" : ""}`} type="button" aria-label={`Show saved products, ${favorites.length} saved`} aria-pressed={savedOnly} onClick={() => { setSavedOnly((saved) => !saved); setCategory("All"); document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" }); }}>
-            <Heart size={19} strokeWidth={1.7} fill={savedOnly ? "currentColor" : "none"} />
-            {favorites.length > 0 && <span className="pc-count">{favorites.length}</span>}
+          <button className="pc-icon-button" type="button" aria-label={searchOpen ? "Close search" : "Search products"} aria-expanded={searchOpen} aria-controls="pc-search-panel" onClick={() => setSearchOpen((open) => !open)}>
+            {searchOpen ? <X size={19} /> : <Search size={19} strokeWidth={1.7} />}
           </button>
-          <button className="pc-bag-trigger" type="button" aria-label={`Open bag, ${bagCount} items`} onClick={() => setDrawerOpen(true)}>
-            <ShoppingBag size={18} strokeWidth={1.7} /><span>Bag</span>{bagCount > 0 && <b>{bagCount}</b>}
+          <button className="pc-bag-trigger" type="button" aria-label={`Open bag, ${bagCount} items`} onClick={() => { setSearchOpen(false); setDrawerOpen(true); }}>
+            <ShoppingBag size={18} strokeWidth={1.7} />{bagCount > 0 && <b>{bagCount}</b>}
           </button>
         </div>
+        {searchOpen && <div className="pc-searchbar" id="pc-search-panel" onKeyDown={(event) => { if (event.key === "Escape") { setSearchOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="pc-search-panel"]')?.focus(); } }}>
+          <label className="pc-search" htmlFor="pc-search"><Search size={17} aria-hidden="true" /><input id="pc-search" type="search" aria-label="Search products" value={query} onChange={(event) => { setQuery(event.target.value); setSavedOnly(false); setCategory("All"); }} onKeyDown={(event) => { if (event.key === "Enter") { setSearchOpen(false); document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" }); } }} placeholder="Search keyboards, audio, mice..." /></label>
+        </div>}
       </header>
 
-      <div className="pc-searchbar">
-        <label className="pc-search" htmlFor="pc-search"><Search size={17} aria-hidden="true" /><input id="pc-search" type="search" aria-label="Search products" value={query} onChange={(event) => { setQuery(event.target.value); setSavedOnly(false); setCategory("All"); }} onKeyDown={(event) => { if (event.key === "Enter") document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" }); }} placeholder="Search keyboards, audio, mice..." /><span>⌘ K</span></label>
-        <button className="pc-saved-shortcut" type="button" onClick={() => { setSavedOnly(true); setCategory("All"); document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" }); }}><Heart size={14} /> Saved pieces <span>{favorites.length}</span></button>
-      </div>
-      {cartError && <div className="pc-store-notice" role="alert">Your saved bag couldn’t load. Shopping actions are paused to protect it. <button type="button" onClick={retryCart}>Retry bag</button></div>}
-
-      {activeSlide && <section className="pc-promo" id="top" aria-label="Featured collection">
+      <section className="pc-promo" id="top" aria-label="Featured collection">
         <div className="pc-promo-copy">
-          <div className="pc-eyebrow"><span className="pc-live-dot" />{activeSlide.eyebrow}</div>
-          <div className="pc-slide-count">0{slide + 1} <span>/ 03</span></div>
-          <h1>{activeSlide.title}</h1>
-          <p>{activeSlide.copy}</p>
+          <h1>Your cozy<br /><em>corner.</em></h1>
+          <p>Considered gaming gear for a space that feels like you.</p>
           <div className="pc-promo-actions">
-            <button className="pc-primary" type="button" onClick={() => goToCategory(activeSlide.product.category)}>{activeSlide.action}<ArrowRight size={15} /></button>
-            <button className="pc-round-arrow" type="button" aria-label="Browse all categories" onClick={() => goToCategory("All")}><ArrowDownRight size={18} /></button>
-          </div>
-          <div className="pc-carousel-controls">
-            <button type="button" aria-label="Previous promotion" onClick={() => setSlide((current) => (current + slides.length - 1) % slides.length)}><ArrowLeft size={16} /></button>
-            <div className="pc-carousel-dots" aria-label={`Slide ${slide + 1} of ${slides.length}`}>{slides.map((item, index) => <button key={item.eyebrow} type="button" aria-label={`Show promotion ${index + 1}`} aria-current={index === slide ? "true" : undefined} onClick={() => setSlide(index)} />)}</div>
-            <button type="button" aria-label="Next promotion" onClick={() => setSlide((current) => (current + 1) % slides.length)}><ArrowRight size={16} /></button>
+            <button className="pc-primary" type="button" onClick={() => goToCategory("All")}>Shop now<ArrowRight size={15} /></button>
           </div>
         </div>
-        <div className="pc-promo-art" key={activeSlide.product.id}>
+        <div className="pc-promo-art">
           <div className="pc-art-orbit pc-orbit-one" /><div className="pc-art-orbit pc-orbit-two" />
-          <div className="pc-art-index">PC / 0{slide + 1}</div>
-          <img src={activeSlide.image} alt={`${activeSlide.product.name} featured`} />
-          <div className="pc-art-caption"><span>FEATURED PIECE</span><strong>{activeSlide.product.name}</strong><span>{formatKwd(activeSlide.product.price)}</span></div>
-          <span className="pc-art-stamp">DESIGNED<br />TO FEEL<br />LIKE YOU</span>
+          <img src={featured?.image ?? `${import.meta.env.BASE_URL}images/pixel-cloud-hero.webp`} alt={featured?.name ?? "Pixel Cloud lavender gaming keyboard"} fetchPriority="high" />
         </div>
-        <div className="pc-promo-foot"><span>01 — CONSIDERED GEAR FOR YOUR OWN LITTLE WORLD</span><span>SCROLL TO EXPLORE ↓</span></div>
-      </section>}
-
-      <section className="pc-shortcuts" aria-label="Shop by category">
-        <div className="pc-shortcut-intro"><span className="pc-section-kicker">Find your frequency</span><h2>What are you<br />in the mood for?</h2><p>Start with the piece that changes everything.</p></div>
-        {[
-          { name: "Keyboards" as Category, note: "The satisfying kind of click", number: "01", image: "/images/pixel-cloud-hero.webp" },
-          { name: "Audio" as Category, note: "Find your own orbit", number: "02", image: "/images/pixel-cloud-headset.webp" },
-          { name: "Mice" as Category, note: "Light touch, quick thinking", number: "03", image: "/images/pixel-cloud-mouse.webp" },
-          { name: "Studio" as Category, note: "Make a little more magic", number: "04", image: "/images/pixel-cloud-mic.webp" },
-        ].map((item) => (
-          <button className="pc-category-tile" type="button" key={item.name} onClick={() => goToCategory(item.name)}>
-            <span className="pc-tile-number">{item.number} / 04</span><img src={item.image} alt="" loading="lazy" /><span className="pc-tile-info"><span><strong>{item.name}</strong><small>{item.note}</small></span><i><ArrowRight size={15} /></i></span>
-          </button>
-        ))}
       </section>
 
       <section className="pc-section" id="collection">
+        {cartError && <div className="pc-store-notice" role="alert">Your saved bag couldn’t load. Shopping actions are paused to protect it. <button type="button" onClick={retryCart}>Retry bag</button></div>}
         <div className="pc-section-heading">
           <div><div className="pc-section-kicker">{savedOnly ? "Your little shortlist" : query ? "Search the collection" : "The Pixel Cloud edit / 01"}</div><h2>{savedOnly ? "Saved for later." : query ? `Results for “${query}”` : category === "All" ? "Good things, in their element." : `${category}, in their element.`}</h2></div>
           <p>{savedOnly ? `${favorites.length} saved ${favorites.length === 1 ? "piece" : "pieces"}` : "Considered gear for your everyday world."}</p>
@@ -239,7 +203,10 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
           <div className="pc-filters" role="group" aria-label="Filter products by category">
             {categories.map((item) => <button key={item} type="button" className={`pc-filter${category === item && !savedOnly ? " active" : ""}`} aria-pressed={category === item && !savedOnly} onClick={() => { setCategory(item); setSavedOnly(false); }}>{item}</button>)}
           </div>
-          <span className="pc-result-count">{visibleProducts.length} {visibleProducts.length === 1 ? "piece" : "pieces"}</span>
+          <div className="pc-collection-summary">
+            <button className="pc-saved-shortcut" type="button" aria-pressed={savedOnly} onClick={() => { setSavedOnly((saved) => !saved); setCategory("All"); }}><Heart size={14} fill={savedOnly ? "currentColor" : "none"} /> Saved pieces <span>{favorites.length}</span></button>
+            <span className="pc-result-count" aria-live="polite">{visibleProducts.length} {visibleProducts.length === 1 ? "piece" : "pieces"}</span>
+          </div>
         </div>
         {visibleProducts.length ? <div className="pc-product-grid">
           {visibleProducts.map((product, index) => (
@@ -255,20 +222,12 @@ export function PixelCloud({ products, cart, cartError, cartReady, busy, retryCa
             </article>
           ))}
         </div> : <div className="pc-empty-state"><div className="pc-empty-orbit"><Search size={22} /></div><span className="pc-section-kicker">{savedOnly ? "Your shortlist is waiting" : "Nothing in this orbit"}</span><h3>{savedOnly ? "Save a piece for later." : query ? "No matches just yet." : "A little quiet here."}</h3><p>{savedOnly ? "Tap the heart on anything that feels like you." : "Try another search or browse the full edit."}</p><button className="pc-primary" type="button" onClick={() => { setQuery(""); setSavedOnly(false); setCategory("All"); }}>Browse everything <ArrowRight size={15} /></button></div>}
-        <button className="pc-view-all" type="button" onClick={() => { setCategory("All"); setSavedOnly(false); setQuery(""); }}>View the full edit <ArrowRight size={15} /></button>
       </section>
 
-      {audioFeature && <section className="pc-feature">
-        <div className="pc-feature-panel">
-          <div className="pc-feature-copy"><div className="pc-section-kicker">The sound of your own space</div><h2>A little closer<br />to your world.</h2><p>{audioFeature.name} — {audioFeature.detail}</p><button className="pc-primary" type="button" onClick={() => goToCategory("Audio")}>Explore Audio <ArrowRight size={15} /></button></div>
-          <div className="pc-feature-image"><img src={audioFeature.image} alt={audioFeature.name} loading="lazy" /><span className="pc-feature-index">PC SOUND STUDY / 02</span></div>
-        </div>
-      </section>}
-
-      <section className="pc-note" id="our-world"><div><span className="pc-section-kicker">A space of your own</span><h2>Your setup should feel like <em>your space.</em></h2></div><p>Not an apology for it. We make high-performance gear for the whole picture: the frame you’re chasing, the playlist between rounds, the soft glow across your desk. Designed to work beautifully, and to belong beautifully.</p></section>
+      <section className="pc-note" id="our-world"><div><span className="pc-section-kicker">About Pixel Cloud</span><h2>Your setup should feel like <em>your space.</em></h2></div><p>Pixel Cloud brings together thoughtful gaming gear for your own little world. From your first match to your late-night playlist, every piece is chosen to work beautifully and belong beautifully.</p></section>
 
       <footer className="pc-footer">
-        <div className="pc-footer-main"><div className="pc-footer-brand"><a className="pc-brand" href="#top"><PixelCloudMark /><span className="pc-brand-name">pixel cloud</span></a><p>Your cozy corner.</p></div><div className="pc-footer-links"><div><strong>Explore</strong><button type="button" onClick={() => goToCategory("All")}>Shop all</button><button type="button" onClick={() => goToCategory("Keyboards")}>Keyboards</button><button type="button" onClick={() => goToCategory("Audio")}>Audio</button></div><div><strong>Pixel Cloud</strong><a href="#our-world">Our world</a><a href="#our-world">Made to belong</a><a href="#collection">Find your setup</a></div><div><strong>A little help</strong><button type="button" onClick={() => setHelp("Product care")}>Product care</button><button type="button" onClick={() => setHelp("Get in touch")}>Get in touch</button><button type="button" onClick={() => setDrawerOpen(true)}>Your bag ({bagCount})</button></div></div></div>
+        <div className="pc-footer-main"><div className="pc-footer-brand"><a className="pc-brand" href="#top"><PixelCloudMark /><span className="pc-brand-name">pixel cloud</span></a><p>Your cozy corner.</p></div><div className="pc-footer-links"><div><strong>A little help</strong><button type="button" onClick={() => setHelp("Product care")}>Product care</button><button type="button" onClick={() => setHelp("Get in touch")}>Get in touch</button></div></div></div>
         <div className="pc-footer-bottom"><span>© {new Date().getFullYear()} PIXEL CLOUD STUDIO</span><a href={`${import.meta.env.BASE_URL}merchant`}>Merchant catalog</a><span>MADE FOR YOUR OWN LITTLE WORLD</span></div>
       </footer>
 
