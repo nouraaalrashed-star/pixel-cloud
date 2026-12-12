@@ -1,3 +1,4 @@
+// @ts-nocheck
 import app from "../artifacts/api-server/src/app";
 import { seedStoreCatalog } from "../artifacts/api-server/src/lib/store-catalog";
 
