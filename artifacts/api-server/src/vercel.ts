@@ -1,12 +1,9 @@
-// @ts-nocheck
-import app from "../artifacts/api-server/src/app";
-import { seedStoreCatalog } from "../artifacts/api-server/src/lib/store-catalog";
+import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
+import app from "./app";
+import { seedStoreCatalog } from "./lib/store-catalog";
 
 let catalogSeed: Promise<void> | undefined;
-type AppRequest = Parameters<typeof app>[0];
-type AppResponse = Parameters<typeof app>[1];
-type AppRequestListener = (req: AppRequest, res: AppResponse) => void;
-const appRequestListener = app as unknown as AppRequestListener;
+const appRequestListener = app as unknown as RequestListener;
 
 function ensureCatalogSeeded(): Promise<void> {
   if (!catalogSeed) {
@@ -19,16 +16,18 @@ function ensureCatalogSeeded(): Promise<void> {
 }
 
 export default async function handler(
-  req: AppRequest,
-  res: AppResponse,
+  req: IncomingMessage,
+  res: ServerResponse,
 ): Promise<void> {
   try {
     await ensureCatalogSeeded();
     appRequestListener(req, res);
   } catch (error) {
     console.error("Unable to initialize the store catalog.", error);
-    res.status(503).json({
+    res.statusCode = 503;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({
       error: "The store is temporarily unavailable. Please try again.",
-    });
+    }));
   }
 }

@@ -1,11 +1,11 @@
 {
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm --filter @workspace/pixel-cloud run build",
+  "buildCommand": "pnpm --filter @workspace/pixel-cloud run build && pnpm --filter @workspace/api-server run build:vercel",
   "outputDirectory": "artifacts/pixel-cloud/dist/public",
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/api/index"
+      "destination": "/api/index.mjs"
     },
     {
       "source": "/(.*)",

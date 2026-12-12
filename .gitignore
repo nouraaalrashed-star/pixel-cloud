@@ -8,6 +8,7 @@ out-tsc
 .env
 .env.*
 !.env.example
+/server-bundle/
 .expo
 .expo-shared
 .next
