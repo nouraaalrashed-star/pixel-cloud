@@ -4,6 +4,8 @@ import { seedStoreCatalog } from "../artifacts/api-server/src/lib/store-catalog"
 let catalogSeed: Promise<void> | undefined;
 type AppRequest = Parameters<typeof app>[0];
 type AppResponse = Parameters<typeof app>[1];
+type AppRequestListener = (req: AppRequest, res: AppResponse) => void;
+const appRequestListener = app as unknown as AppRequestListener;
 
 function ensureCatalogSeeded(): Promise<void> {
   if (!catalogSeed) {
@@ -21,7 +23,7 @@ export default async function handler(
 ): Promise<void> {
   try {
     await ensureCatalogSeeded();
-    app(req, res);
+    appRequestListener(req, res);
   } catch (error) {
     console.error("Unable to initialize the store catalog.", error);
     res.status(503).json({
